@@ -20,9 +20,10 @@
  *
  * Aim comes from the mouse pointer over the game picture. Controller 1 also
  * works: the d-pad moves the aim point, B or A fires, Y or X is Cursor,
- * Select flips the Turbo switch and Start is Pause. Whichever moved last aims.
+ * Select flips the Turbo switch (on at start) and Start is Pause. Whichever moved last aims.
  *
  * YS_SUPERSCOPE=0 turns the gun off (the game then sees an empty port).
+ * YS_SCOPE_POINTER=0 hides the crosshair pointer over the picture.
  * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests.
  */
 #include "ys_superscope.h"
@@ -62,8 +63,9 @@ static int s_h_lead = 65, s_v_lead = 38;
 static int s_state;                 /* 0 unchecked, 1 on, -1 off */
 static int s_aim_x = kPicW / 2, s_aim_y = kPicH / 2, s_onscreen = 1;
 static int s_pinned;
+static int s_show_pointer = 1;
 static int s_mouse_x = -1, s_mouse_y = -1;
-static int s_turbo;
+static int s_turbo = 1;              /* the game's title screen asks for Turbo on */
 static uint16_t s_prev_pad;
 static unsigned s_buttons;          /* host buttons held: kScopeFire/Cursor/Pause */
 static unsigned s_prev_buttons;     /* as of the game's last read */
@@ -71,6 +73,17 @@ static unsigned s_prev_buttons;     /* as of the game's last read */
 static void ScopeSample(void) {
   unsigned buttons = 0;
   if (g_window && !s_pinned) {
+    /* The host hides the pointer over the game picture; the gun needs it, as
+     * a crosshair. The host only acts when its own idea of visibility
+     * changes, so showing it again each frame is enough. */
+    if (s_show_pointer && SDL_GetMouseFocus() == g_window) {
+      static SDL_Cursor *crosshair;
+      if (!crosshair) {
+        crosshair = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
+        if (crosshair) SDL_SetCursor(crosshair);
+      }
+      SDL_ShowCursor();
+    }
     float fx = 0, fy = 0;
     const uint32_t mb = SDL_GetMouseState(&fx, &fy);
     int ww = 0, wh = 0;
@@ -145,6 +158,8 @@ void YsSuperScopeFrame(void) {
     s_state = (off && off[0] == '0') ? -1 : 1;
     const char *aim = getenv("YS_SCOPE_AIM");
     if (aim && sscanf(aim, "%d,%d", &s_aim_x, &s_aim_y) == 2) s_pinned = 1;
+    const char *pointer = getenv("YS_SCOPE_POINTER");
+    if (pointer && pointer[0] == '0') s_show_pointer = 0;
     const char *lead = getenv("YS_SCOPE_LEAD");
     if (lead) sscanf(lead, "%d,%d", &s_h_lead, &s_v_lead);
     if (s_state > 0) {

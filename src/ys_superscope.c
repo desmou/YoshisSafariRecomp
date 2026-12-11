@@ -22,6 +22,8 @@
  * works: the d-pad moves the aim point, B or A fires, Y or X is Cursor,
  * Select flips the Turbo switch (on at start) and Start is Pause. Whichever moved last aims.
  *
+ * YS_SCOPE_CALIBRATION=1 brings back the aim-adjustment screen before the
+ * mode select, which is skipped because the pointer is exact without it.
  * YS_SUPERSCOPE=0 turns the gun off (the game then sees an empty port).
  * YS_SCOPE_POINTER=0 hides the crosshair pointer over the picture.
  * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests;
@@ -36,11 +38,13 @@
 #include "config.h"
 #include "cpu_state.h"
 #include "common_rtl.h"
+#include "common_cpu_infra.h"
 #include "display_aspect.h"
 #include "host_api.h"
 #include "snes/interp_bridge.h"
 #include "snes/joypad.h"
 #include "snes/ppu.h"
+#include "snes/snes.h"
 
 enum {
   kScopeLatchReadPc = 0x8B1E,   /* LDA $213F */
@@ -173,6 +177,33 @@ static void ScopeWordHook(CpuState *cpu, uint32_t pc24) {
   cpu->A = (uint16_t)word;
 }
 
+/* The aim-adjustment screen shown after the story is scene 2, a state
+ * machine on $7E:1800 (table at $04:826D): 0 waits for the fade-in, 1-7 walk
+ * the player through shooting the target, and 8 fades out and starts the
+ * mode select by storing $87 in the scene number ($7E:0026). Adjusting does
+ * nothing here: shooting the middle of the target would set the offsets
+ * ($013B/$013D) to the -65/-38 they already hold. The hook sits on the first
+ * instruction of state 0 and hands straight over to the mode select, before
+ * anything has faded in. */
+enum { kCalibrationState0Pc = 0x8282, kCalibrationState0ExitPc = 0x8293,
+       kSceneAddr = 0x0026, kSceneModeSelectStart = 0x87 };
+
+static void CalibrationSkipHook(CpuState *cpu, uint32_t pc24) {
+  (void)cpu;
+  g_ram[kSceneAddr] = kSceneModeSelectStart;
+  interp_bridge_pre_opcode_redirect((pc24 & 0xFF0000) | kCalibrationState0ExitPc);
+}
+
+static int CalibrationCodeAsExpected(void) {
+  static const uint8_t want[] = {0xAD, 0x02, 0x01, 0xD0, 0x0C, 0xEE, 0x00, 0x18};
+  if (!g_snes || !g_snes->cart || !g_snes->cart->rom) return 0;
+  const uint32_t at = (0x04u << 15) | (kCalibrationState0Pc & 0x7FFF);   /* LoROM */
+  if (at + sizeof(want) > g_snes->cart->romImageSize) return 0;
+  for (unsigned i = 0; i < sizeof(want); i++)
+    if (g_snes->cart->rom[at + i] != want[i]) return 0;
+  return 1;
+}
+
 void YsSuperScopeFrame(void) {
   if (s_state == 0) {
     const char *off = getenv("YS_SUPERSCOPE");
@@ -191,6 +222,15 @@ void YsSuperScopeFrame(void) {
         ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeLatchReadPc, ScopeLatchHook);
         ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeWordStorePc, ScopeWordHook);
         ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeHighXStorePc, ScopeHighXHook);
+      }
+      const char *cal = getenv("YS_SCOPE_CALIBRATION");
+      if (ok && !(cal && cal[0] == '1')) {
+        if (CalibrationCodeAsExpected()) {
+          for (uint32_t bank = 0x04; bank <= 0x84; bank += 0x80)
+            interp_bridge_add_pre_opcode_hook((bank << 16) | kCalibrationState0Pc, CalibrationSkipHook);
+        } else {
+          fprintf(stderr, "[ys-scope] aim-adjustment screen not as expected; leaving it in\n");
+        }
       }
       if (!ok) {
         fprintf(stderr, "[ys-scope] could not attach to the game's Super Scope routine\n");

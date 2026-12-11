@@ -24,7 +24,8 @@
  *
  * YS_SUPERSCOPE=0 turns the gun off (the game then sees an empty port).
  * YS_SCOPE_POINTER=0 hides the crosshair pointer over the picture.
- * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests.
+ * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests;
+ * YS_SCOPE_AIM_AT=<frame>,<x>,<y> then moves it once at that frame.
  */
 #include "ys_superscope.h"
 #include "ys_widescreen.h"
@@ -44,6 +45,7 @@
 enum {
   kScopeLatchReadPc = 0x8B1E,   /* LDA $213F */
   kScopeWordStorePc = 0x8B79,   /* STA $0058, after LDA $421A */
+  kScopeHighXStorePc = 0x8B33,  /* STA $0134 / STA $0138: bit 8 of the beam X */
   kScopeFire = 0x8000, kScopeCursor = 0x4000, kScopeTurbo = 0x2000, kScopePause = 0x1000,
   kScopeOffscreen = 0x0200,
   kScopeId = 0x00FF,
@@ -64,6 +66,7 @@ static int s_h_lead = 65, s_v_lead = 38;
 static int s_state;                 /* 0 unchecked, 1 on, -1 off */
 static int s_aim_x = kPicW / 2, s_aim_y = kPicH / 2, s_onscreen = 1;
 static int s_pinned;
+static int s_frame, s_aim_at_frame = -1, s_aim_at_x, s_aim_at_y;
 static int s_show_pointer = 1;
 static int s_mouse_x = -1, s_mouse_y = -1;
 static int s_turbo = 1;              /* the game's title screen asks for Turbo on */
@@ -101,10 +104,7 @@ static void ScopeSample(void) {
       s_mouse_x = mx; s_mouse_y = my;
       const int x = (int)(((double)mx - vp.x) * (kPicW + 2 * extra) / vp.width) - extra;
       const int y = (int)(((double)my - vp.y) * kPicH / vp.height);
-      /* The beam counter is nine bits and leads the aim by s_h_lead, so the
-       * gun cannot report an aim further left than -s_h_lead. */
-      const int min_x = margin < s_h_lead ? -margin : -s_h_lead;
-      s_onscreen = my >= vp.y && y < kPicH && x >= min_x && x < kPicW + margin;
+      s_onscreen = my >= vp.y && y < kPicH && x >= -margin && x < kPicW + margin;
       if (s_onscreen) { s_aim_x = x; s_aim_y = y; }
     }
     if (mb & SDL_BUTTON_LMASK) buttons |= kScopeFire;
@@ -144,6 +144,20 @@ static void ScopeLatchHook(CpuState *cpu, uint32_t pc24) {
   }
 }
 
+/* The beam counter is nine bits and leads the aim by s_h_lead, so on its own
+ * the gun cannot report an aim more than s_h_lead pixels left of the picture:
+ * anything further wraps round to the far right. The routine reads the
+ * counter's low byte, then its ninth bit, and stores that bit as the high
+ * byte of a 16-bit position. In a widescreen level this supplies the whole
+ * high byte instead, so the position the game adds its offset to is the
+ * true one. Inside the 4:3 picture the value is the same as the game's own. */
+static void ScopeHighXHook(CpuState *cpu, uint32_t pc24) {
+  (void)pc24;
+  if (!s_onscreen || YsWidescreenMargin() <= 0) return;
+  const unsigned beam = (unsigned)(s_aim_x + s_h_lead) & 0xFFFFu;
+  cpu->A = (uint16_t)((cpu->A & 0xFF00u) | (beam >> 8));
+}
+
 static void ScopeWordHook(CpuState *cpu, uint32_t pc24) {
   (void)pc24;
   const unsigned held = s_buttons;
@@ -165,6 +179,8 @@ void YsSuperScopeFrame(void) {
     s_state = (off && off[0] == '0') ? -1 : 1;
     const char *aim = getenv("YS_SCOPE_AIM");
     if (aim && sscanf(aim, "%d,%d", &s_aim_x, &s_aim_y) == 2) s_pinned = 1;
+    const char *aim_at = getenv("YS_SCOPE_AIM_AT");
+    if (aim_at) sscanf(aim_at, "%d,%d,%d", &s_aim_at_frame, &s_aim_at_x, &s_aim_at_y);
     const char *pointer = getenv("YS_SCOPE_POINTER");
     if (pointer && pointer[0] == '0') s_show_pointer = 0;
     const char *lead = getenv("YS_SCOPE_LEAD");
@@ -174,6 +190,7 @@ void YsSuperScopeFrame(void) {
       for (uint32_t bank = 0x00; bank <= 0x80; bank += 0x80) {
         ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeLatchReadPc, ScopeLatchHook);
         ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeWordStorePc, ScopeWordHook);
+        ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeHighXStorePc, ScopeHighXHook);
       }
       if (!ok) {
         fprintf(stderr, "[ys-scope] could not attach to the game's Super Scope routine\n");
@@ -181,5 +198,6 @@ void YsSuperScopeFrame(void) {
       }
     }
   }
+  if (s_aim_at_frame >= 0 && s_frame++ == s_aim_at_frame) { s_aim_x = s_aim_at_x; s_aim_y = s_aim_at_y; }
   if (s_state > 0) ScopeSample();
 }

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Yoshis Safari",
+  "system": "SNES",
+  "type": "recomp",
+  "toolchain": "snesrecomp",
+  "status": "exploring",
+  "project": "YoshisSafariSNESRecomp",
+  "original": {
+    "region": "USA",
+    "sha1": "caab75bee99abbce7b812410491a9e6e0ebad9be"
+  }
+}

@@ -1,5 +1,5 @@
 /*
- * The host contract for Yoshis Safari.
+ * The host contract for Yoshi's Safari.
  *
  * The runner is a library, not an application: a handful of symbols are
  * deliberately left for the host to define. The framework's desktop host

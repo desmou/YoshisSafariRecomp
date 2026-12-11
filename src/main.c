@@ -1,5 +1,5 @@
 /*
- * Yoshis Safari — desktop host shim.
+ * Yoshi's Safari — desktop host shim.
  *
  * Identity and hooks, nothing else. The host itself is the framework's
  * (snesrecomp/runner/src/desktop/host_main.h): the pre-boot launcher, ROM
@@ -44,8 +44,8 @@
 #endif
 
 static const SnesDesktopHostGame kGameHost = {
-    .display_name        = "Yoshis Safari",
-    .window_title        = "Yoshis Safari",
+    .display_name        = "Yoshi's Safari",
+    .window_title        = "Yoshi's Safari",
     .region              = SNESRECOMP_ROM_REGION,
     .rom_file            = SNESRECOMP_ROM_FILE,
     .expected_sha256_hex = SNESRECOMP_ROM_EXPECTED_SHA256,

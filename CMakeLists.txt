@@ -90,7 +90,7 @@ target_include_directories(YoshisSafariSNESRecomp PRIVATE
 target_link_libraries(YoshisSafariSNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
 target_compile_definitions(YoshisSafariSNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
-    SNES_GAME_TITLE="Yoshis Safari"
+    SNES_GAME_TITLE="Yoshi's Safari"
 )
 snesrecomp_target_sdl(YoshisSafariSNESRecomp)
 

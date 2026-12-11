@@ -1,6 +1,6 @@
 # recomp/
 
-Analysis input for Yoshis Safari. `tools/regen.sh` reads this directory and
+Analysis input for Yoshi's Safari. `tools/regen.sh` reads this directory and
 writes `src/gen/`.
 
 | File | Owner | Notes |

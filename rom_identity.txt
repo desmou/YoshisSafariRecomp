@@ -1,4 +1,4 @@
-# ROM identity for Yoshis Safari — the single source of truth.
+# ROM identity for Yoshi's Safari — the single source of truth.
 #
 # Read by three consumers, so a revision change is made once, here:
 #   - the build   (CMake generates snesrecomp_rom_identity.h from this file)
@@ -9,8 +9,8 @@
 # quoted. Leaving a digest empty means the build cannot verify a ROM it is
 # handed — it will say so rather than accept it.
 
-display_name    = Yoshis Safari
-rom_file        = YoshisSafariUSA.sfc
+display_name    = Yoshi's Safari
+rom_file        = Yoshi's Safari (USA).sfc
 # Every digest of the bare image (copier header stripped), so the Retro
 # catalog can take a submission's identity from this file rather than ask
 # the submitter to hash the ROM again. The build verifies on crc32/sha256.

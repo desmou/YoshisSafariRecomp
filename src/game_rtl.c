@@ -1,5 +1,5 @@
 /*
- * Yoshis Safari — per-game runtime glue.
+ * Yoshi's Safari — per-game runtime glue.
  *
  * THIS FILE IS THE PORT. Everything else the scaffold produced is layout,
  * build wiring, and packaging; this is where the actual work happens.

@@ -1,4 +1,4 @@
-# Progressive symbol map for Yoshis Safari.
+# Progressive symbol map for Yoshi's Safari.
 #
 # Each [[func]] names an address the analyzer should treat as a function.
 # Set emit = true to promote one into ahead-of-time codegen; leave it false

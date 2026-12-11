@@ -1,6 +1,6 @@
-# Build the Yoshis Safari SETUP PACK for Linux, Windows, macOS
-# arm64 and macOS Intel, tag the commit, and publish the four zips as a
-# GitHub Release.
+# Build the Yoshi's Safari SETUP PACK for Linux and Windows, tag the commit, and
+# publish the zips as a GitHub Release. macOS is paused until it has been
+# tested on a Mac: see the commented matrix entries below.
 #
 # HUMAN-TRIGGERED ONLY. There is no push, pull_request or schedule trigger and
 # there must never be one: a run is a release decision, made by a person on
@@ -11,10 +11,10 @@
 # WHAT A RUN DOES, with the defaults:
 #   1. Picks the next version: the latest v* tag with its patch number bumped
 #      (or VERSION when there is no tag yet, or whatever `version` says).
-#   2. Builds the setup host for all four platforms with that version as the
+#   2. Builds the setup host for each platform in the matrix with that version as the
 #      lobby pin, and packages it.
 #   3. Tags the commit the run was started from as vX.Y.Z and publishes a
-#      public GitHub Release with the four zips. Uncheck publish_release for a
+#      public GitHub Release with the platform zips. Uncheck publish_release for a
 #      dry run that only uploads workflow artifacts.
 #
 # WHAT THIS BUILDS. Not the game. src/gen/*.c is recompiler output derived
@@ -31,6 +31,7 @@
 # lean zip that fetches the pack on demand (Linux pack ~800 MB, Windows
 # ~200 MB, macOS ~90 MB).
 
+# Run it from the Actions tab: Release > Run workflow.
 name: Release
 
 on:
@@ -71,7 +72,7 @@ permissions:
 
 env:
   EXE_NAME: YoshisSafariSNESRecomp
-  ZIP_PREFIX: yoshissafari
+  ZIP_PREFIX: Yoshis-Safari-Recomp
 
 jobs:
   preflight:
@@ -170,10 +171,12 @@ jobs:
             artifact: linux-x64
           - os: windows-2022
             artifact: windows-x64
-          - os: macos-15
-            artifact: macos-arm64
-          - os: macos-15-intel
-            artifact: macos-x64
+          # macOS paused until tested on a Mac. To restore it, uncomment
+          # these and add 2 to EXPECTED_ZIPS in the publish job.
+          # - os: macos-15
+          #   artifact: macos-arm64
+          # - os: macos-15-intel
+          #   artifact: macos-x64
     defaults:
       run:
         shell: bash
@@ -275,7 +278,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ZIP_PREFIX }}-${{ matrix.artifact }}
-          path: dist/${{ env.ZIP_PREFIX }}-*-${{ matrix.artifact }}.zip
+          path: |
+            dist/${{ env.ZIP_PREFIX }}-*.zip
+            dist/${{ env.ZIP_PREFIX }}-*.tar.xz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -302,19 +307,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find artifacts -type f -name "${ZIP_PREFIX}-*.zip" -exec cp -v {} dist/ \;
-          # Four platforms in, four zips out. A release that silently carries
-          # three is the failure this counts for.
-          count="$(find dist -name "${ZIP_PREFIX}-*.zip" | wc -l | tr -d ' ')"
-          if [[ "${count}" -ne 4 ]]; then
-            echo "::error::expected 4 platform zips, found ${count}"
+          # Windows is a .zip, Linux a .tar.xz of the same folder.
+          find artifacts -type f \( -name "${ZIP_PREFIX}-*.zip" -o -name "${ZIP_PREFIX}-*.tar.xz" \) -exec cp -v {} dist/ \;
+          # One download per matrix platform. A release that silently carries
+          # fewer is the failure this counts for.
+          EXPECTED_ZIPS=2
+          count="$(find dist \( -name "${ZIP_PREFIX}-*.zip" -o -name "${ZIP_PREFIX}-*.tar.xz" \) | wc -l | tr -d ' ')"
+          if [[ "${count}" -ne "${EXPECTED_ZIPS}" ]]; then
+            echo "::error::expected ${EXPECTED_ZIPS} platform downloads, found ${count}"
             ls -la dist
             exit 1
           fi
-          ( cd dist && sha256sum "${ZIP_PREFIX}"-*.zip > SHA256SUMS )
+          ( cd dist && sha256sum "${ZIP_PREFIX}"-*.zip "${ZIP_PREFIX}"-*.tar.xz > SHA256SUMS )
           cat dist/SHA256SUMS
 
-      # The tag is created here, after all four builds succeeded, so a failed
+      # The tag is created here, after every build succeeded, so a failed
       # build never leaves a version number claimed by nothing.
       - name: Tag the commit
         env:
@@ -326,39 +333,51 @@ jobs:
           if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
             echo "tag ${TAG} already exists at $(git rev-parse --short "${TAG}") (re-release from that tag)"
           else
-            git tag -a "${TAG}" -m "Yoshis Safari ${TAG}" "${GITHUB_SHA}"
+            git tag -a "${TAG}" -m "Yoshi's Safari ${TAG}" "${GITHUB_SHA}"
             git push origin "refs/tags/${TAG}"
             echo "tagged ${GITHUB_SHA::12} as ${TAG}"
           fi
 
       - name: Release notes
+        id: notes
         env:
           TAG: ${{ needs.preflight.outputs.tag }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
           # From rom_identity.txt, not a copy baked into this workflow.
           ROM_FILE="$(python3 snesrecomp/tools/rom_identity.py rom_identity.txt --get rom_file)"
           ROM_SHA256="$(python3 snesrecomp/tools/rom_identity.py rom_identity.txt --get expected_sha256)"
+          # The written notes for this version, when the repo has them: their
+          # first heading is the release title and the rest is the body.
+          WRITTEN="release/notes-${VERSION}.md"
+          TITLE="Yoshi's Safari Recomp ${TAG}"
           {
-            echo "Yoshis Safari ${TAG} — setup packs"
+            if [[ -f "${WRITTEN}" ]]; then
+              HEADING="$(head -n 1 "${WRITTEN}" | sed 's/^# *//')"
+              if [[ -n "${HEADING}" ]]; then TITLE="${HEADING}"; fi
+              tail -n +2 "${WRITTEN}" | sed '1{/^$/d}'
+              echo
+            fi
+            echo '## Build details'
             echo
-            echo "These packs do not contain the game. Each holds a setup program, the"
-            echo "recompiler and the source; on first run it takes your own copy of"
-            echo "${ROM_FILE} (SHA-256 ${ROM_SHA256}), recompiles it locally, and builds"
-            echo "the playable game. No ROM data is included or downloaded."
+            echo "These downloads do not contain the game. Each holds a setup program, the"
+            echo "recompiler and the source. Setup takes your own copy of ${ROM_FILE}"
+            echo "(SHA-256 \`${ROM_SHA256}\`), recompiles it locally and builds the"
+            echo "playable game. No ROM data is included or downloaded."
             echo
             if [[ "${{ inputs.embed_toolchain }}" != "false" ]]; then
-              echo "The portable build tools (cmake-clang-v1) are embedded in every pack."
+              echo "The portable build tools (cmake-clang-v1) are embedded in every download."
             else
               echo "The portable build tools (cmake-clang-v1) are downloaded on first run."
             fi
-            echo
-            echo '### Framework revisions'
             echo
             echo '```'
             bash snesrecomp/tools/ci/record_pins.sh
             echo '```'
           } > notes.md
+          echo "title=${TITLE}" >>"$GITHUB_OUTPUT"
+          echo "title: ${TITLE}"
           cat notes.md
 
       - name: Publish release
@@ -366,10 +385,11 @@ jobs:
         with:
           tag_name: ${{ needs.preflight.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: "Yoshis Safari ${{ needs.preflight.outputs.tag }}"
+          name: ${{ steps.notes.outputs.title }}
           body_path: notes.md
           files: |
             dist/${{ env.ZIP_PREFIX }}-*.zip
+            dist/${{ env.ZIP_PREFIX }}-*.tar.xz
             dist/SHA256SUMS
           fail_on_unmatched_files: true
           make_latest: true

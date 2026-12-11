@@ -1,115 +1,150 @@
-# Yoshis Safari Recomp
+# Yoshi's Safari Recomp
 
-A native recompilation of **Yoshis Safari** (USA), built on
-[snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp).
+[![GitHub stars](https://img.shields.io/github/stars/desmou/YoshisSafariRecomp?style=flat)](https://github.com/desmou/YoshisSafariRecomp)
+[![Latest release](https://img.shields.io/github/v/release/desmou/YoshisSafariRecomp?label=release&color=blue)](https://github.com/desmou/YoshisSafariRecomp/releases/latest)
+[![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue)](LICENSE)
 
-_Add a short description here._
+**Yoshi's Safari** for Super Nintendo runs natively on PC using a copy you build from your own ROM. The mouse takes the place of the Super Scope light gun, and widescreen is optional. Windows x64 and Linux x64 are supported. [Download the latest release](https://github.com/desmou/YoshisSafariRecomp/releases/latest) · [1.0.0 release notes](release/notes-1.0.0.md)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
+> **Yoshi's Safari (USA) ROM required.** Use `Yoshi's Safari (USA).sfc`, 1,048,576 bytes, CRC32 `59490ce8`. The downloads contain no game data and no code generated from it. Setup builds the game on your computer from your own copy.
 
-> **You must legally own a copy of the game.** No ROM data is distributed with
-> this project, in the repository or in any release. The recompiled C is
-> generated locally from your own copy and is never committed.
+## What you need
 
-## Status
+A 64-bit Intel or AMD PC running Windows 10 or later, or Linux, with a mouse, a writable folder and about 2 GB free. The download includes its own build tools.
 
-Scaffolded on 2026-12-11 — **not yet a working port.** The layout, build,
-regeneration pipeline, CI, and packaging are wired up; the game does not run
-until the host work in `src/game_rtl.c` is done. See
-[Porting from here](#porting-from-here).
+## Set it up
 
-## ROM identity
+### 1. Install the game
 
-| | |
-|---|---|
-| File | `YoshisSafariUSA.sfc` |
-| Publisher | — |
-| Developer | — |
-| Year | — |
-| Mapping | lorom |
-| Region | USA (North America) |
-| Coprocessor | none |
-| CRC32 | `59490ce8` |
-| SHA-256 | `12fba2aff04c8e39968e828629ebd16caa314bca397a9418d35fdaffe8188e20` |
+1. Extract the download for your system (a `.zip` on Windows, a `.tar.xz` on Linux) into a writable folder with a short path, such as `C:\Games`.
+2. Open **YoshisSafariSNESRecomp** and choose your ROM when the launcher asks for it. The launcher checks that it is the USA release.
+3. Choose **Generate & rebuild**. The launcher builds the game from your ROM, which takes a few minutes, and then starts it.
 
-`tools/regen.sh` refuses to run against anything else, so a mismatched
-revision fails immediately instead of producing subtly wrong output.
+The playable game is written to the `build` folder. Start it from there afterwards.
 
-## Build
+**Using RecompLauncher.** Extract the download for your system to a library folder, keeping `recomplauncher.json` beside **YoshisSafariSNESRecomp**. In RecompLauncher, enable **Settings → Developers → Developer tools**, then choose **Add a build** and select that folder. In Easy Setup, choose your ROM and start the build. Play opens the game directly, and the game page offers Widescreen, Aspect ratio and Window mode. RecompLauncher can back up `build/saves`, `build/config.ini` and `build/keybinds.ini`.
+
+### 2. Turn on widescreen (optional)
+
+Widescreen is off when you first install. Open the launcher's **Mods** page, enable **Widescreen** and choose the **Aspect ratio**: Fit to screen, 16:9, 21:9 or 32:9. [What widescreen changes](#widescreen-experimental)
+
+### 3. Play
+
+Start the game from the launcher and aim with the mouse: see [Controls](#controls). The game has no save feature of its own. Save states and rewind are available.
+
+### If something goes wrong
+
+- If the ROM is rejected, check its region and CRC32 against the values above and choose your file again.
+- If the build stops, open `build/snesrecomp_rebuild.log`. Move the folder nearer the drive root if the log names a path that is too long, then run setup again.
+- If a level looks wrong in widescreen, turn **Widescreen** off on the **Mods** page. With it off, the picture is identical to the original game. Please report the level, the aspect ratio and a screenshot.
+
+### Updating
+
+Unzip the new release into a new folder and set it up with your ROM. To keep your settings and save states, copy `build/config.ini`, `build/keybinds.ini` and the `build/saves` folder from the old folder into the new one after setup.
+
+## Saves and removal
+
+Everything the game writes stays in its own folder.
+
+| File | Contents |
+| --- | --- |
+| `build/saves/` | Save states |
+| `build/config.ini` | Settings, including widescreen |
+| `build/keybinds.ini` | Keyboard bindings |
+| `build/snesrecomp_rebuild.log` | The last build's log |
+
+To remove the game, back up those files if you want them and delete the folder. A release whose build tools were downloaded during setup keeps them in `.local/share/retcomm/toolchains` under your user folder, which you can delete too.
+
+## The mouse as the Super Scope
+
+The original game only plays with the Super Scope light gun. Here the game's own gun routine is answered from the mouse: the pointer, shown as a crosshair over the picture, is where the gun is aimed.
+
+- The gun's **Turbo** switch starts on, as the game's title screen asks. Hold Fire to keep shooting.
+- The aim-adjustment screen that follows the story is skipped, because the pointer is already exact. The aim adjustment in the pause menu is still there.
+- Pointing outside the picture counts as aiming the gun away from the screen.
+
+## Widescreen (experimental)
+
+- Levels show more to the left and right. The ground is drawn by the game's own perspective maths, so the extra view is what is really there.
+- Enemies, items and shots are drawn across the full width, and you can aim and shoot anywhere in it.
+- The title, story, menus and stage select stay 4:3 with black side bars. The life, power and score display stays in the middle of the screen.
+- With widescreen off, the game is identical to the unmodified recompilation.
+
+The first level was checked at 16:9, at an in-between Fit to screen width and at 32:9, firing into both margins.
+
+### Troubleshooting switches
+
+Each environment variable changes one behaviour. They are for testing and are not needed for normal play.
+
+| Variable | Effect |
+| --- | --- |
+| `YS_WS_SPRITES=0` | Sprites are drawn, and enemies kept, only as far as the original game does |
+| `YS_WS_SHOTS=0` | Shots fired left of the original 4:3 area are lost |
+| `YS_SCOPE_CALIBRATION=1` | Shows the aim-adjustment screen after the story |
+| `YS_SCOPE_POINTER=0` | Hides the crosshair pointer |
+| `YS_SUPERSCOPE=0` | Turns the gun off: the game sees an empty controller port |
+
+`SNESRECOMP_WS_EXTRA=<pixels>` fixes the width added to each side, whatever the window size: 43 is 16:9, 96 is 21:9 and 213 is 32:9.
+
+## Controls
+
+| Super Scope | Mouse | Keyboard | Controller |
+| --- | --- | --- | --- |
+| Aim | Move the pointer | Arrow keys | D-pad |
+| Fire | Left button | Z or X | South or east face button |
+| Cursor (jump) | Right button | A or S | West or north face button |
+| Pause | Middle button | Enter | Start |
+| Turbo switch | | Right Shift | Back |
+
+**Alt+Enter** switches fullscreen. **Shift+F1** to **Shift+F10** save a state and **F1** to **F10** load one; **F11** opens the save-state menu and **F12** rewinds. **Tab** fast-forwards, **P** pauses and **Ctrl+R** resets.
+
+Rebind the keyboard in `build/keybinds.ini` and the controller in the `[GamepadMap]` section of `build/config.ini`, then restart the game.
+
+## Known limitations
+
+- Only the first level has been played from start to finish in testing. Later levels, bosses, bonus stages and the ending have not been checked, in 4:3 or in widescreen.
+- Two-player mode has not been tested. In the original, the second player steers Yoshi with a controller, and here the controller also moves the aim.
+- Keeping enemies alive across a wider view changes how a level plays out slightly.
+- The life, power and score display is not moved to the screen edges in widescreen.
+- RecompLauncher setup has been tested by running its setup and start steps directly on Windows. It has not yet been tested inside RecompLauncher or on Linux.
+- The Linux download has been built but not played. macOS downloads will follow once they have been tested on a Mac.
+- Most game code currently runs through SNESRecomp's interpreter.
+
+## Building from source
+
+On Windows you need Git, Python 3.11 or newer, Rust (rustup), and MSYS2 with `mingw-w64-x86_64-gcc`, `mingw-w64-x86_64-cmake` and `mingw-w64-x86_64-ninja`. SNESRecomp requires MinGW GCC on Windows.
 
 ```sh
-git submodule update --init --recursive
-bash tools/regen.sh --rom /path/to/YoshisSafariUSA.sfc
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+git clone --recurse-submodules https://github.com/desmou/YoshisSafariRecomp.git
+cd YoshisSafariRecomp
+bash tools/regen.sh --rom "/path/to/Yoshi's Safari (USA).sfc"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-The ROM does not have to live in the repository — keeping it on your own
-drive is the better habit, and `SNESRECOMP_ROM` sets the path once for a
-shell. Without either, `tools/regen.sh` finds `YoshisSafariUSA.sfc` at the repo root,
-then the path the setup wizard recorded in `rom.cfg`; `.gitignore` blocks
-both from ever being committed.
-
-`tools/regen.sh` verifies the ROM, generates `src/gen/*.c`, and re-syncs
-`recomp/funcs.h`. Re-run it whenever you change anything under `recomp/`.
-
-## Run
-
-```sh
-./build/YoshisSafariSNESRecomp                     # launcher picks the ROM
-./build/YoshisSafariSNESRecomp /path/to/YoshisSafariUSA.sfc # or name it and skip the launcher
-```
-
-With no ROM on the command line the build opens the recomp-ui launcher: a ROM
-picker with a verification badge, plus display / audio / input settings. Your
-choice is cached in `rom.cfg` beside the executable, so the next launch opens
-on it and "Skip launcher on boot" makes it immediate. If the launcher is not
-built in (`--no-recomp-ui`), the host falls back to a native file picker.
-
-Either way the ROM is checked against the digests above before anything boots
-— a dump that could not have produced this build is refused at the door rather
-than mis-executing ten frames in.
-
-## Layout
+`tools/regen.sh` verifies the ROM, generates `src/gen/*.c` and re-syncs `recomp/funcs.h`. Git ignores both, and they must never be committed. Run `build/YoshisSafariSNESRecomp` to open the launcher, or pass the ROM path to skip it.
 
 | Path | What lives there |
-|---|---|
-| `recomp/` | Analysis input: `bank*.cfg`, `symbols.toml`, generated `funcs.h` |
-| `rom_identity.txt` | ROM digests — read by the build, `tools/regen.sh` and CI |
-| `src/` | Host code you own: `main.c`, `game_rtl.c` |
-| `src/gen/` | Generated C. Never committed — regenerate locally |
-| `snesrecomp/` | Framework submodule (owns `lib/recomp-net`, `lib/retcomm-rbengine`) |
-| `tools/` | `regen.sh` — the ROM → C pipeline |
-| `scripts/` | `package_release.sh` — player-facing zip |
-| `framework_pins.txt` | Exact framework commits this project was scaffolded against |
+| --- | --- |
+| `recomp/` | Analysis input: `bank*.cfg`, `symbols.toml` |
+| `rom_identity.txt` | ROM digests, read by the build, `tools/regen.sh` and CI |
+| `src/` | Title host code: `main.c`, `game_rtl.c`, the Super Scope (`ys_superscope.c`) and widescreen (`ys_widescreen.c`) |
+| `src/gen/` | Generated C, never committed |
+| `snesrecomp/`, `recomp-ui/` | Pinned framework submodules |
+| `release/` | Release notes |
+| `recomplauncher.json`, `scripts/launcher_*` | RecompLauncher profile, with its setup and start steps |
+| `.github/workflows/release.yml` | Builds and publishes the downloads |
 
-## Porting from here
+## Contributing
 
-The scaffold stops where the game-specific work starts. In rough order:
+Report the release version, your system, the level, the aspect ratio and steps to reproduce the issue, with a screenshot if you can. Keep the ROM, generated game code and save states private. Remove personal paths from log excerpts.
 
-1. **Make it boot.** `src/game_rtl.c` holds the frame driver. It starts on
-   the framework's beam-aligned driver (`snesrecomp/runner/src/beam_frame_driver.h`):
-   one frame per PPU field, interrupts taken where the beam latches them,
-   the field rasterized from the raster journal. A title whose main loop it
-   does not fit replaces those calls with its own driver.
-2. **Name things.** Add entries to `recomp/symbols.toml` as you identify
-   routines, then re-run `tools/regen.sh`. Set `emit = true` to promote one
-   into ahead-of-time analysis; leave it false to keep it interpreted.
-   Regen synchronizes the marked blocks in each bank cfg, creating missing
-   configs. Only proven variants become AOT code. See `recomp/README.md`.
-3. **Resolve dispatch misses.** After every run, deal with unresolved
-   indirect targets before anything else — they are the reason a port
-   diverges, and they are cheap to fix early.
-4. **Never synthesise a result** to get past uncovered code, and never edit
-   `src/gen/` by hand. Fix the config or the framework and regenerate.
-
-## Multiplayer
-
-Single player.
+Submit original or appropriately licensed source. Run the game at 4:3 and in widescreen before you send a change to `src/ys_widescreen.c` or `src/ys_superscope.c`, and give each new widescreen behaviour its own switch.
 
 ## License
 
-This project's own source is under the license in `LICENSE`. The framework
-carries its own terms — see `snesrecomp/LICENSE` and
-`snesrecomp/THIRD_PARTY_ATTRIBUTION.md`. Neither covers the game data, which
-is not distributed here.
+Copyright © 2026 desmou. The project's own source and documentation are licensed under the PolyForm Noncommercial License 1.0.0. SNESRecomp uses the same license, with additional permissions that require the software and the games built with it to stay free to download and play. Third-party components retain their own licenses. [Project license](LICENSE) · [Credits and component licenses](THIRD_PARTY.md)
+
+Yoshi's Safari, Yoshi, Mario and Super Scope are trademarks and copyrights of Nintendo. This is an independent project unaffiliated with Nintendo.

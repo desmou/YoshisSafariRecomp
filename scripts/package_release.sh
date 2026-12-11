@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package a Yoshis Safari release: a SETUP PACK.
+# Package a Yoshi's Safari release: a SETUP PACK.
 #
 # The zip does not contain the game. It contains a setup program (the host
 # built with -DSNESRECOMP_SETUP_HOST=ON, i.e. without recompiled code), the
@@ -16,7 +16,10 @@
 # the cmake-clang-v1 pack named by RETCOMM_TOOLCHAIN_DIR into the zip so the
 # player downloads nothing.
 #
-# Writes: dist/yoshissafari-<VERSION>-<platform-tag>.zip
+# Writes: dist/Yoshis-Safari-Recomp-v<VERSION>-<Platform>-<arch>.zip, the same
+# pattern as the sibling Command Mission Recomp downloads; on Linux the same
+# folder as a .tar.xz instead, the format RecompLauncher installs there. The
+# folder inside the archive keeps the packager's own name.
 set -euo pipefail
 
 # A silent exit is the worst outcome a packaging step can have: the first
@@ -58,14 +61,41 @@ ROM_CRC32="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get expected_crc32)"
 # mods/ is the catalog the build stages beside the executable, and the package
 # a netplay host transfers to a guest. Add --runtime-dir <name> for any other
 # directory the game loads exe-relative (translations, ...).
-exec bash "$IMPL" \
+ZIP_PREFIX="Yoshis-Safari-Recomp"
+bash "$IMPL" \
   --runtime-dir mods \
   --build-dir "$BUILD_DIR" \
   --artifact "$PLATFORM" \
   --exe-name YoshisSafariSNESRecomp \
-  --zip-prefix yoshissafari \
-  --display-name "Yoshis Safari" \
+  --zip-prefix "$ZIP_PREFIX" \
+  --display-name "Yoshi's Safari" \
   --rom-hint "$ROM_FILE" \
   --rom-sha256 "$ROM_SHA256" \
   --rom-crc32 "$ROM_CRC32" \
   "${EXTRA[@]+"${EXTRA[@]}"}"
+
+# The packager names the zip <prefix>-<version>-<platform>. Publish it as
+# <prefix>-v<version>-<Platform>-<arch>: launchers pick a download by the
+# system and processor words in its name.
+VERSION="${RELEASE_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+case "$PLATFORM" in
+  windows-*) PRETTY="Windows-${PLATFORM#windows-}" ;;
+  linux-*)   PRETTY="Linux-${PLATFORM#linux-}" ;;
+  macos-*)   PRETTY="macOS-${PLATFORM#macos-}" ;;
+  *)         PRETTY="$PLATFORM" ;;
+esac
+FROM="dist/${ZIP_PREFIX}-${VERSION}-${PLATFORM}.zip"
+TO="dist/${ZIP_PREFIX}-v${VERSION}-${PRETTY}.zip"
+mv -f "$FROM" "$TO"
+
+# Linux downloads are a tarball of the same folder. zip -y / unzip keep the
+# executable bits and the toolchain's links, so repacking loses nothing.
+if [[ "$PLATFORM" == linux-* ]]; then
+  TARBALL="dist/${ZIP_PREFIX}-v${VERSION}-${PRETTY}.tar.xz"
+  UNPACKED="$(mktemp -d)"
+  unzip -q "$TO" -d "$UNPACKED"
+  tar -C "$UNPACKED" -cf - "${ZIP_PREFIX}-${VERSION}-${PLATFORM}" | xz -T0 -6 > "$TARBALL"
+  rm -rf "$UNPACKED" "$TO"
+  TO="$TARBALL"
+fi
+echo "Release download: $TO"

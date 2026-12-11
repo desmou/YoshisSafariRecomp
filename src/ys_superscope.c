@@ -27,6 +27,7 @@
  * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests.
  */
 #include "ys_superscope.h"
+#include "ys_widescreen.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,15 +90,21 @@ static void ScopeSample(void) {
     int ww = 0, wh = 0;
     SDL_GetWindowSize(g_window, &ww, &wh);
     SnesDisplayViewport vp;
-    SnesDisplayAspect_ComputeViewport(kPicW, kPicH, ww, wh,
+    /* The presented frame is the 4:3 picture plus the widescreen columns
+     * reserved on each side, whether or not this screen fills them. */
+    const int extra = YsWidescreenFrameExtra(), margin = YsWidescreenMargin();
+    SnesDisplayAspect_ComputeViewport(kPicW + 2 * extra, kPicH, ww, wh,
         SnesDisplayAspect_Clamp(g_config.display_aspect), g_config.ignore_aspect_ratio,
         g_config.integer_scaling, &vp);
     const int mx = (int)fx, my = (int)fy;
     if ((mx != s_mouse_x || my != s_mouse_y || mb) && vp.width > 0 && vp.height > 0) {
       s_mouse_x = mx; s_mouse_y = my;
-      const int x = (int)(((double)mx - vp.x) * kPicW / vp.width);
+      const int x = (int)(((double)mx - vp.x) * (kPicW + 2 * extra) / vp.width) - extra;
       const int y = (int)(((double)my - vp.y) * kPicH / vp.height);
-      s_onscreen = mx >= vp.x && my >= vp.y && x < kPicW && y < kPicH;
+      /* The beam counter is nine bits and leads the aim by s_h_lead, so the
+       * gun cannot report an aim further left than -s_h_lead. */
+      const int min_x = margin < s_h_lead ? -margin : -s_h_lead;
+      s_onscreen = my >= vp.y && y < kPicH && x >= min_x && x < kPicW + margin;
       if (s_onscreen) { s_aim_x = x; s_aim_y = y; }
     }
     if (mb & SDL_BUTTON_LMASK) buttons |= kScopeFire;

@@ -42,6 +42,7 @@ add_executable(YoshisSafariSNESRecomp
     src/host_contract.c
     src/game_rtl.c
     src/ys_superscope.c
+    src/ys_widescreen.c
     src/gen_stubs.c
 )
 

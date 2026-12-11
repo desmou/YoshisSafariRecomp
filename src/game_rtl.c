@@ -36,6 +36,7 @@
 
 #include "beam_frame_driver.h"
 #include "ys_superscope.h"
+#include "ys_widescreen.h"
 
 void GameRunOneFrame(void)
 {
@@ -45,6 +46,7 @@ void GameRunOneFrame(void)
 
 void GameDrawPpuFrame(void)
 {
+    YsWidescreenApplyFramePolicy();
     snes_beam_frame_driver_draw_ppu_frame();
 }
 

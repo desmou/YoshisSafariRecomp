@@ -1,0 +1,163 @@
+/*
+ * Super Scope for Yoshi's Safari.
+ *
+ * The game only plays with the Super Scope light gun in controller port 2.
+ * This file plays the part of the gun. The game's own gun routine (Nintendo's
+ * "SCOPE BIOS", at $00:8B1A) asks the hardware two things each frame, and a
+ * hook answers each at the point the routine asks:
+ *
+ *   1. Where is the gun aimed? The gun pulls the port's latch line as the TV
+ *      beam passes under its lens, which freezes the PPU's beam counters. The
+ *      routine reads $213F bit 6 (a latch happened) and then $213C/$213D. The
+ *      hook on the LDA $213F puts the aim point in those counters, or leaves
+ *      them unlatched when the gun points off the screen.
+ *   2. Which buttons are down? The routine reads the port's auto-read word at
+ *      $421A/$421B: Fire $8000, Cursor $4000, Turbo $2000, Pause $1000,
+ *      off-screen $0200, noise $0100, and a low byte of $FF that identifies
+ *      the device. The hook on the STA that follows supplies that word.
+ *
+ * Nothing in guest memory is written by this file; only those two answers.
+ *
+ * Aim comes from the mouse pointer over the game picture. Controller 1 also
+ * works: the d-pad moves the aim point, B or A fires, Y or X is Cursor,
+ * Select flips the Turbo switch and Start is Pause. Whichever moved last aims.
+ *
+ * YS_SUPERSCOPE=0 turns the gun off (the game then sees an empty port).
+ * YS_SCOPE_AIM=<x>,<y> pins the aim point, for tests.
+ */
+#include "ys_superscope.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "config.h"
+#include "cpu_state.h"
+#include "common_rtl.h"
+#include "display_aspect.h"
+#include "host_api.h"
+#include "snes/interp_bridge.h"
+#include "snes/joypad.h"
+#include "snes/ppu.h"
+
+enum {
+  kScopeLatchReadPc = 0x8B1E,   /* LDA $213F */
+  kScopeWordStorePc = 0x8B79,   /* STA $0058, after LDA $421A */
+  kScopeFire = 0x8000, kScopeCursor = 0x4000, kScopeTurbo = 0x2000, kScopePause = 0x1000,
+  kScopeOffscreen = 0x0200,
+  kScopeId = 0x00FF,
+  kPadB = 0x8000, kPadY = 0x4000, kPadSelect = 0x2000, kPadStart = 0x1000,
+  kPadUp = 0x0800, kPadDown = 0x0400, kPadLeft = 0x0200, kPadRight = 0x0100,
+  kPadA = 0x0080, kPadX = 0x0040,
+  kPicW = 256, kPicH = 224,
+  kPadAimSpeed = 3,
+};
+
+/* Beam counter values for an aim point. The game turns the counters into
+ * screen coordinates by adding its calibration offsets ($013B/$013D), which
+ * start at -65 and -38 ($00:8077) until the player calibrates. Leading the
+ * aim point by the same amounts makes the uncalibrated gun exact: measured,
+ * the game's aim ($0133/$0135) then equals the pointer position. */
+static int s_h_lead = 65, s_v_lead = 38;
+
+static int s_state;                 /* 0 unchecked, 1 on, -1 off */
+static int s_aim_x = kPicW / 2, s_aim_y = kPicH / 2, s_onscreen = 1;
+static int s_pinned;
+static int s_mouse_x = -1, s_mouse_y = -1;
+static int s_turbo;
+static uint16_t s_prev_pad;
+static unsigned s_buttons;          /* host buttons held: kScopeFire/Cursor/Pause */
+static unsigned s_prev_buttons;     /* as of the game's last read */
+
+static void ScopeSample(void) {
+  unsigned buttons = 0;
+  if (g_window && !s_pinned) {
+    float fx = 0, fy = 0;
+    const uint32_t mb = SDL_GetMouseState(&fx, &fy);
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(g_window, &ww, &wh);
+    SnesDisplayViewport vp;
+    SnesDisplayAspect_ComputeViewport(kPicW, kPicH, ww, wh,
+        SnesDisplayAspect_Clamp(g_config.display_aspect), g_config.ignore_aspect_ratio,
+        g_config.integer_scaling, &vp);
+    const int mx = (int)fx, my = (int)fy;
+    if ((mx != s_mouse_x || my != s_mouse_y || mb) && vp.width > 0 && vp.height > 0) {
+      s_mouse_x = mx; s_mouse_y = my;
+      const int x = (int)(((double)mx - vp.x) * kPicW / vp.width);
+      const int y = (int)(((double)my - vp.y) * kPicH / vp.height);
+      s_onscreen = mx >= vp.x && my >= vp.y && x < kPicW && y < kPicH;
+      if (s_onscreen) { s_aim_x = x; s_aim_y = y; }
+    }
+    if (mb & SDL_BUTTON_LMASK) buttons |= kScopeFire;
+    if (mb & SDL_BUTTON_RMASK) buttons |= kScopeCursor;
+    if (mb & SDL_BUTTON_MMASK) buttons |= kScopePause;
+  }
+  /* joypad_get_pad is in serial order (B first); this is the $4218 word. */
+  const uint16_t pad = joypad_auto_read_word(joypad_get_pad(0));
+  if (pad & (kPadUp | kPadDown | kPadLeft | kPadRight)) {
+    if (pad & kPadLeft) s_aim_x -= kPadAimSpeed;
+    if (pad & kPadRight) s_aim_x += kPadAimSpeed;
+    if (pad & kPadUp) s_aim_y -= kPadAimSpeed;
+    if (pad & kPadDown) s_aim_y += kPadAimSpeed;
+    if (s_aim_x < 0) s_aim_x = 0;
+    if (s_aim_x > kPicW - 1) s_aim_x = kPicW - 1;
+    if (s_aim_y < 0) s_aim_y = 0;
+    if (s_aim_y > kPicH - 1) s_aim_y = kPicH - 1;
+    s_onscreen = 1;
+  }
+  if (pad & (kPadB | kPadA)) buttons |= kScopeFire;
+  if (pad & (kPadY | kPadX)) buttons |= kScopeCursor;
+  if (pad & kPadStart) buttons |= kScopePause;
+  if ((pad & kPadSelect) && !(s_prev_pad & kPadSelect)) s_turbo = !s_turbo;
+  s_prev_pad = pad;
+  s_buttons = buttons;
+}
+
+static void ScopeLatchHook(CpuState *cpu, uint32_t pc24) {
+  (void)cpu; (void)pc24;
+  if (!g_ppu) return;
+  if (s_onscreen) {
+    g_ppu->hCount = (uint16_t)(s_aim_x + s_h_lead);
+    g_ppu->vCount = (uint16_t)(s_aim_y + s_v_lead);
+    g_ppu->countersLatched = true;
+  } else {
+    g_ppu->countersLatched = false;
+  }
+}
+
+static void ScopeWordHook(CpuState *cpu, uint32_t pc24) {
+  (void)pc24;
+  const unsigned held = s_buttons;
+  const unsigned pressed = held & ~s_prev_buttons;
+  s_prev_buttons = held;
+  unsigned word = kScopeId;
+  /* Fire repeats while held only with the Turbo switch on; Pause is one shot. */
+  if ((s_turbo ? held : pressed) & kScopeFire) word |= kScopeFire;
+  if (held & kScopeCursor) word |= kScopeCursor;
+  if (pressed & kScopePause) word |= kScopePause;
+  if (s_turbo) word |= kScopeTurbo;
+  if (!s_onscreen) word |= kScopeOffscreen;
+  cpu->A = (uint16_t)word;
+}
+
+void YsSuperScopeFrame(void) {
+  if (s_state == 0) {
+    const char *off = getenv("YS_SUPERSCOPE");
+    s_state = (off && off[0] == '0') ? -1 : 1;
+    const char *aim = getenv("YS_SCOPE_AIM");
+    if (aim && sscanf(aim, "%d,%d", &s_aim_x, &s_aim_y) == 2) s_pinned = 1;
+    const char *lead = getenv("YS_SCOPE_LEAD");
+    if (lead) sscanf(lead, "%d,%d", &s_h_lead, &s_v_lead);
+    if (s_state > 0) {
+      int ok = 1;
+      for (uint32_t bank = 0x00; bank <= 0x80; bank += 0x80) {
+        ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeLatchReadPc, ScopeLatchHook);
+        ok = ok && interp_bridge_add_pre_opcode_hook((bank << 16) | kScopeWordStorePc, ScopeWordHook);
+      }
+      if (!ok) {
+        fprintf(stderr, "[ys-scope] could not attach to the game's Super Scope routine\n");
+        s_state = -1;
+      }
+    }
+  }
+  if (s_state > 0) ScopeSample();
+}

@@ -35,9 +35,11 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "ys_superscope.h"
 
 void GameRunOneFrame(void)
 {
+    YsSuperScopeFrame();
     snes_beam_frame_driver_run_frame();
 }
 

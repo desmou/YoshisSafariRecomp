@@ -6,6 +6,9 @@
   "system": {
     "windows": {
       "version": "10"
+    },
+    "linux": {
+      "glibc": "2.35"
     }
   },
   "inputs": [

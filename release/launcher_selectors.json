@@ -1,0 +1,48 @@
+{
+  "_comment": "How each launcher picks this project's download for a system, as last read from the live catalogs. CI checks the archives a release actually produces against these selectors before anything is tagged. These values are copies: the live ones are kept by the launchers' catalogs, outside this repo. Re-read them with scripts/check_release_artifacts.py --live (see release/LAUNCHERS.md) and update this file when a catalog changes.",
+  "naming": {
+    "prefix": "Yoshis-Safari-Recomp",
+    "pattern": "^Yoshis-Safari-Recomp-v(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?)-(?P<os>Windows|Linux|macOS)-(?P<arch>x64|arm64)\\.(?P<ext>zip|tar\\.xz)$",
+    "extension": {
+      "windows": "zip",
+      "linux": "tar.xz",
+      "macos": "zip"
+    }
+  },
+  "lanes": {
+    "stable": {
+      "platforms": [
+        "windows-x64",
+        "linux-x64"
+      ],
+      "planned": [
+        "macos-arm64",
+        "macos-x64"
+      ]
+    }
+  },
+  "launchers": {
+    "recomplauncher": {
+      "catalog": "https://recomplauncher.com/pc-catalog.json",
+      "entry": "yoshissafarirecomp",
+      "field": "assets",
+      "match": "glob",
+      "checked": "2026-12-13",
+      "selectors": {
+        "windows-x64": "Yoshis-Safari-Recomp-*-Windows-x64.zip",
+        "linux-x64": "Yoshis-Safari-Recomp-*-Linux-x64.tar.xz"
+      }
+    },
+    "quiver": {
+      "catalog": "https://api.quiverlauncher.com/api/v1/apps/yoshi-s-safari-yoshissafarirecomp",
+      "entry": "yoshi-s-safari-yoshissafarirecomp",
+      "field": "entry.launcher.releaseAssetFilter",
+      "match": "substring",
+      "checked": "2026-12-13",
+      "selectors": {
+        "windows-x64": "",
+        "linux-x64": ""
+      }
+    }
+  }
+}

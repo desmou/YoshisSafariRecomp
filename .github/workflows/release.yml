@@ -172,7 +172,8 @@ jobs:
           - os: windows-2022
             artifact: windows-x64
           # macOS paused until tested on a Mac. To restore it, uncomment
-          # these and add 2 to EXPECTED_ZIPS in the publish job.
+          # these and move them from lanes.stable.planned to lanes.stable.platforms
+          # in release/launcher_selectors.json (the verify job requires each one).
           # - os: macos-15
           #   artifact: macos-arm64
           # - os: macos-15-intel
@@ -278,16 +279,74 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ZIP_PREFIX }}-${{ matrix.artifact }}
-          path: |
-            dist/${{ env.ZIP_PREFIX }}-*.zip
-            dist/${{ env.ZIP_PREFIX }}-*.tar.xz
+          # Every file the packager wrote, whatever its ending: the verify job
+          # names a wrong format instead of never seeing it.
+          path: dist/${{ env.ZIP_PREFIX }}-*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  # Checks the downloads the builds actually produced, on every run (a dry run
+  # too), before anything is tagged. The rules are in
+  # scripts/check_release_artifacts.py and release/launcher_selectors.json:
+  # exactly one download per platform of the stable lane, named by the scheme,
+  # .zip on Windows and .tar.xz on Linux, archives that open with the
+  # executable and the launcher's programs in them (executable on Linux), the
+  # launchers' selectors each picking exactly that file, and SHA256SUMS.
+  verify:
+    name: Verify downloads
+    needs: [preflight, build]
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Test the download checker
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: ${{ env.ZIP_PREFIX }}-*
+
+      - name: Collect downloads
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Everything with the prefix, whatever its ending: the checker, not
+          # this step, decides what belongs in the release.
+          find artifacts -type f -name "${ZIP_PREFIX}-*" -exec cp -v {} dist/ \;
+          ( cd dist && sha256sum "${ZIP_PREFIX}"-* > SHA256SUMS )
+          cat dist/SHA256SUMS
+
+      - name: Check downloads
+        run: |
+          python3 scripts/check_release_artifacts.py --dist dist \
+            --version "${RELEASE_VERSION}" --lane stable --checksums dist/SHA256SUMS
+
+      # The launchers' live catalogs are kept outside this repo. A difference
+      # is reported here as a warning, apart from the local result, and does
+      # not stop the release: it is fixed in the catalog (release/LAUNCHERS.md).
+      - name: Compare live launcher catalogs
+        continue-on-error: true
+        run: |
+          python3 scripts/check_release_artifacts.py --dist dist \
+            --version "${RELEASE_VERSION}" --lane stable --live-only
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-dist
+          path: dist/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
 
   release:
     name: Tag and publish
-    needs: [preflight, build]
+    needs: [preflight, verify]
     if: needs.preflight.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
@@ -301,25 +360,18 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          name: release-dist
+          path: dist
 
-      - name: Collect zips
+      # The same files the verify job checked, after the transfer: names,
+      # coverage, selectors and hashes again (the archives were opened there).
+      - name: Re-check the verified downloads
+        env:
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          set -euo pipefail
-          mkdir -p dist
-          # Windows is a .zip, Linux a .tar.xz of the same folder.
-          find artifacts -type f \( -name "${ZIP_PREFIX}-*.zip" -o -name "${ZIP_PREFIX}-*.tar.xz" \) -exec cp -v {} dist/ \;
-          # One download per matrix platform. A release that silently carries
-          # fewer is the failure this counts for.
-          EXPECTED_ZIPS=2
-          count="$(find dist \( -name "${ZIP_PREFIX}-*.zip" -o -name "${ZIP_PREFIX}-*.tar.xz" \) | wc -l | tr -d ' ')"
-          if [[ "${count}" -ne "${EXPECTED_ZIPS}" ]]; then
-            echo "::error::expected ${EXPECTED_ZIPS} platform downloads, found ${count}"
-            ls -la dist
-            exit 1
-          fi
-          ( cd dist && sha256sum "${ZIP_PREFIX}"-*.zip "${ZIP_PREFIX}"-*.tar.xz > SHA256SUMS )
-          cat dist/SHA256SUMS
+          python3 scripts/check_release_artifacts.py --dist dist \
+            --version "${RELEASE_VERSION}" --lane stable \
+            --checksums dist/SHA256SUMS --skip-archive-checks
 
       # The tag is created here, after every build succeeded, so a failed
       # build never leaves a version number claimed by nothing.

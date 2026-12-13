@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/desmou/YoshisSafariRecomp?label=release&color=blue)](https://github.com/desmou/YoshisSafariRecomp/releases/latest)
 [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue)](LICENSE)
 
-**Yoshi's Safari** for Super Nintendo runs natively on PC using a copy you build from your own ROM. The mouse takes the place of the Super Scope light gun, and widescreen is optional. Windows x64 and Linux x64 are supported. [Download the latest release](https://github.com/desmou/YoshisSafariRecomp/releases/latest) · [1.0.0 release notes](release/notes-1.0.0.md)
+**Yoshi's Safari** for Super Nintendo runs natively on PC using a copy you build from your own ROM. The mouse takes the place of the Super Scope light gun, and widescreen is optional. Windows x64 and Linux x64 are supported. [Download the latest release](https://github.com/desmou/YoshisSafariRecomp/releases/latest) · [1.0.1 release notes](release/notes-1.0.1.md)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 

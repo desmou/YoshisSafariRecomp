@@ -33,7 +33,7 @@ Widescreen is off by default. Enable **Widescreen** on the launcher's **Mods** p
 - Only the first level has been played from start to finish in testing. Later levels, bosses and the ending have not been checked.
 - Two-player mode has not been tested.
 - The life, power and score display stays in the middle of the screen in widescreen.
-- The Linux download has been built but not played.
+- The Linux download needs glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 or newer). It has been set up from a ROM and run from the title screen into the first level on Ubuntu 24.04, giving the same picture as the Windows download frame for frame.
 
 Please report problems on the issue tracker with the level, the aspect ratio and a screenshot.
 

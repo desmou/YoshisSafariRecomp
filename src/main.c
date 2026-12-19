@@ -28,6 +28,7 @@
 #include "host_main.h"
 #include "game_rtl.h"
 #include "ys_crosshair.h"
+#include "ys_menu.h"
 #include "ys_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
@@ -65,6 +66,7 @@ static void YsRegisterConfig(void) {
 static void YsAfterConfig(void) {
   YsWidescreenAfterConfig();
   YsCrosshairAfterConfig();
+  YsMenuAfterConfig();
 }
 
 static const SnesDesktopHostGame kGameHost = {
@@ -87,6 +89,11 @@ static const SnesDesktopHostGame kGameHost = {
     .prepare_frame       = YsWidescreenPrepareFrame,
     .widescreen_mod      = YsWidescreenMod,
     .after_config        = YsAfterConfig,
+    /* The in-game menu (src/ys_menu.c): F1 or Esc, or Guide or the left
+     * stick's click. It pauses the game and draws itself in its place. */
+    .handle_event        = YsMenuHandleEvent,
+    .poll_pause          = YsMenuPollPause,
+    .present_frame       = YsMenuPresentFrame,
 };
 
 #ifndef __ANDROID__

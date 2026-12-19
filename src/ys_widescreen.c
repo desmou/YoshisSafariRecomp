@@ -65,6 +65,22 @@ static const SnesWidescreenMod kMod = {
 
 const struct SnesWidescreenMod *YsWidescreenMod(void) { return &kMod; }
 
+void YsWidescreenGetSettings(int *enabled, int *aspect) {
+  SnesWidescreenSettings s;
+  ws_get(NULL, &s);
+  *enabled = s.enabled;
+  *aspect = s.aspect;
+}
+
+void YsWidescreenSetSettings(int enabled, int aspect) {
+  SnesWidescreenSettings s;
+  ws_get(NULL, &s);
+  s.enabled = enabled;
+  s.aspect = aspect;
+  ws_apply(NULL, &s);
+  ws_save(NULL);
+}
+
 void YsWidescreenAfterConfig(void) {
   /* A config.ini this game has never saved starts at 4:3. */
   if (!ConfigHasWidescreen() || s_aspect == kYsAspectUnset)

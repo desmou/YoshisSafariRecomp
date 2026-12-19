@@ -10,15 +10,18 @@
 
 #include "desktop/sdl_compat.h"
 
+enum { kDefaultStyle = kYsCrosshairCrossDot, kDefaultSize = 14, kDefaultThickness = 10,
+       kDefaultColor = 0xFF3030, kDefaultOutline = 1, kDefaultOpacity = 100 };
+
 /* Defaults: a red cross with a centre dot and a dark outline, about 14 game
  * pixels across and one game pixel thick. That is roughly 67 by 5 screen
  * pixels on a 1080p screen, against the system crosshair's 1-pixel lines. */
-static int s_style = kYsCrosshairCrossDot;
-static int s_size = 14;           /* game pixels across */
-static int s_thickness = 10;      /* tenths of a game pixel */
-static unsigned s_color = 0xFF3030;
-static int s_outline = 1;
-static int s_opacity = 100;       /* percent */
+static int s_style = kDefaultStyle;
+static int s_size = kDefaultSize;           /* game pixels across */
+static int s_thickness = kDefaultThickness; /* tenths of a game pixel */
+static unsigned s_color = kDefaultColor;
+static int s_outline = kDefaultOutline;
+static int s_opacity = kDefaultOpacity;     /* percent */
 
 static int ParseColor(void *data, const char *value) {
   while (*value && isspace((unsigned char)*value)) value++;
@@ -62,6 +65,39 @@ void YsCrosshairAfterConfig(void) {
 }
 
 int YsCrosshairEnabled(void) { return s_style != kYsCrosshairOff; }
+
+int YsCrosshairSetting(int which) {
+  switch (which) {
+    case kYsCrosshairStyleSetting: return s_style;
+    case kYsCrosshairSizeSetting: return s_size;
+    case kYsCrosshairThicknessSetting: return s_thickness;
+    case kYsCrosshairColorSetting: return (int)s_color;
+    case kYsCrosshairOutlineSetting: return s_outline;
+    case kYsCrosshairOpacitySetting: return s_opacity;
+    default: return 0;
+  }
+}
+
+int YsCrosshairDefault(int which) {
+  static const int kDefaults[kYsCrosshairSettingCount] = {
+    kDefaultStyle, kDefaultSize, kDefaultThickness, kDefaultColor, kDefaultOutline,
+    kDefaultOpacity,
+  };
+  return which >= 0 && which < kYsCrosshairSettingCount ? kDefaults[which] : 0;
+}
+
+void YsCrosshairSetSetting(int which, int value) {
+  switch (which) {
+    case kYsCrosshairStyleSetting: s_style = value; break;
+    case kYsCrosshairSizeSetting: s_size = value; break;
+    case kYsCrosshairThicknessSetting: s_thickness = value; break;
+    case kYsCrosshairColorSetting: s_color = (unsigned)value & 0xFFFFFFu; break;
+    case kYsCrosshairOutlineSetting: s_outline = value; break;
+    case kYsCrosshairOpacitySetting: s_opacity = value; break;
+    default: return;
+  }
+  YsCrosshairAfterConfig();
+}
 
 /* The shape, in physical pixels from the hot spot, grown by `g` on every
  * side (g = 0 is the coloured part, g = the outline width is its outline). */

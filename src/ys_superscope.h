@@ -5,4 +5,8 @@
  * before the frame runs; the first call installs the hooks. */
 void YsSuperScopeFrame(void);
 
+/* The gun's Turbo switch (Select on the controller flips it too). */
+int YsSuperScopeTurbo(void);
+void YsSuperScopeSetTurbo(int on);
+
 #endif

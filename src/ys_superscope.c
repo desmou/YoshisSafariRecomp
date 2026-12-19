@@ -222,6 +222,9 @@ static int CalibrationCodeAsExpected(void) {
   return 1;
 }
 
+int YsSuperScopeTurbo(void) { return s_turbo; }
+void YsSuperScopeSetTurbo(int on) { s_turbo = on != 0; }
+
 void YsSuperScopeFrame(void) {
   if (s_state == 0) {
     const char *off = getenv("YS_SUPERSCOPE");

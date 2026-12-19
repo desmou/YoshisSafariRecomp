@@ -17,6 +17,17 @@ enum {
   kYsCrosshairCircleDot = 3, kYsCrosshairDot = 4,
 };
 
+/* The six settings, for the in-game menu. */
+enum {
+  kYsCrosshairStyleSetting, kYsCrosshairSizeSetting, kYsCrosshairThicknessSetting,
+  kYsCrosshairColorSetting, kYsCrosshairOutlineSetting, kYsCrosshairOpacitySetting,
+  kYsCrosshairSettingCount,
+};
+int YsCrosshairSetting(int which);
+int YsCrosshairDefault(int which);
+/* Clamped like config.ini values; the pointer follows on its next update. */
+void YsCrosshairSetSetting(int which, int value);
+
 /* The [YoshisSafari] bindings for the settings above. */
 const SnesConfigBinding *YsCrosshairBindings(int *count);
 /* After config.ini is parsed: clamp out-of-range values. */

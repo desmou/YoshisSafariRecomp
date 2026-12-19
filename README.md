@@ -68,7 +68,7 @@ The original game only plays with the Super Scope light gun. Here the game's own
 
 ### Crosshair settings
 
-Change the crosshair on the RecompLauncher game page, or in the `[YoshisSafari]` section of `build/config.ini` and restart the game.
+Change the crosshair in the [menu](#menu) while playing, on the RecompLauncher game page, or in the `[YoshisSafari]` section of `build/config.ini` and restart the game.
 
 | Setting | Values | Default |
 | --- | --- | --- |
@@ -101,6 +101,8 @@ Each environment variable changes one behaviour. They are for testing and are no
 | `YS_SCOPE_CALIBRATION=1` | Shows the aim-adjustment screen after the story |
 | `YS_SCOPE_POINTER=0` | Hides the crosshair pointer |
 | `YS_SUPERSCOPE=0` | Turns the gun off: the game sees an empty controller port |
+| `YS_MENU_TEST=<pass>:<steps>` | Presses menu keys from that host loop pass on, for testing; see `src/ys_menu.c` |
+| `YS_MENU_SHOT_DIR=<folder>` | With `YS_MENU_TEST`, saves a picture of the menu at each `SHOT` step |
 
 `SNESRECOMP_WS_EXTRA=<pixels>` fixes the width added to each side, whatever the window size: 43 is 16:9, 96 is 21:9 and 213 is 32:9.
 
@@ -114,7 +116,32 @@ Each environment variable changes one behaviour. They are for testing and are no
 | Pause | Middle button | Enter | Start |
 | Turbo switch | | Right Shift | Back |
 
-**Alt+Enter** switches fullscreen. **Shift+F1** to **Shift+F10** save a state and **F1** to **F10** load one; **F11** opens the save-state menu and **F12** rewinds. **Tab** fast-forwards, **P** pauses and **Ctrl+R** resets.
+**F1** or **Esc** opens the [menu](#menu); on a controller, press **Guide** or click the **left stick**. **Alt+Enter** switches fullscreen. **Shift+F1** to **Shift+F10** save a state, and **Ctrl+F1** and **F2** to **F10** load one; **F11** opens the save-state browser and **F12** rewinds. **Tab** fast-forwards, **P** pauses and **Ctrl+R** resets.
+
+Loading slot 1 used to be F1. The first time a version with the menu starts, it moves to Ctrl+F1 in `build/config.ini`, unless you had already changed that key.
+
+## Menu
+
+F1 or Esc opens the menu, and so does Guide or a click of the left stick on a controller. The game waits while it is open, and every change applies at once and is kept in `build/config.ini`.
+
+Along the top are **Save state**, **Load state** and **Slot**, then **Reset game** and **Quit game** (press either twice), and **Resume**. Below them are three tabs:
+
+| Tab | Settings |
+| --- | --- |
+| Game | Crosshair, crosshair size, thickness, colour, outline and opacity, the Super Scope's Turbo switch, run-ahead, and Reset all options |
+| Display | Full screen, window size, widescreen and its aspect ratio, VSync, smooth scaling, whole-pixel scaling, flicker blending and the FPS counter |
+| Sound | Volume |
+
+| In the menu | Keyboard | Controller | Mouse |
+| --- | --- | --- | --- |
+| Move | Arrow keys | D-pad or left stick | Point |
+| Change a setting | Left and Right | Left and Right | Click (the left arrow goes back) |
+| Choose | Enter or Space | South button | Click |
+| Change tab | Q and E | LB and RB | Click the tab |
+| Put back the default | Delete | West button | |
+| Close | Esc, F1 or Backspace | East button, Start or Guide | Right-click |
+
+While the menu is open, the pointer is the crosshair, so a change to it shows straight away. A dot beside a setting means it differs from the default.
 
 Rebind the keyboard in `build/keybinds.ini` and the controller in the `[GamepadMap]` section of `build/config.ini`, then restart the game.
 
@@ -146,7 +173,7 @@ cmake --build build -j
 | --- | --- |
 | `recomp/` | Analysis input: `bank*.cfg`, `symbols.toml` |
 | `rom_identity.txt` | ROM digests, read by the build, `tools/regen.sh` and CI |
-| `src/` | Title host code: `main.c`, `game_rtl.c`, the Super Scope (`ys_superscope.c`) and widescreen (`ys_widescreen.c`) |
+| `src/` | Title host code: `main.c`, `game_rtl.c`, the Super Scope (`ys_superscope.c`), its crosshair (`ys_crosshair.c`), the in-game menu (`ys_menu.c`) and widescreen (`ys_widescreen.c`) |
 | `src/gen/` | Generated C, never committed |
 | `snesrecomp/`, `recomp-ui/` | Pinned framework submodules |
 | `release/` | Release notes |

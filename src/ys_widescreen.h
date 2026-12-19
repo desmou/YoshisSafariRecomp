@@ -2,9 +2,11 @@
 #define YS_WIDESCREEN_H
 
 struct SnesWidescreenMod;
+struct SnesConfigBinding;
 
-/* Call before the host parses config.ini. */
-void YsWidescreenRegisterConfig(void);
+/* The [YoshisSafari] widescreen settings, for registering before the host
+ * parses config.ini (src/main.c registers every title setting at once). */
+const struct SnesConfigBinding *YsWidescreenBindings(int *count);
 const struct SnesWidescreenMod *YsWidescreenMod(void);
 void YsWidescreenAfterConfig(void);
 void YsWidescreenPrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *frame_h);

@@ -180,6 +180,214 @@
       "defaults": {
         "Graphics/Fullscreen": "0"
       }
+    },
+    {
+      "id": "crosshair_style",
+      "label": "Crosshair",
+      "group": "Crosshair",
+      "help": "The shape shown where the Super Scope is aimed, with the mouse or a controller.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "YoshisSafari/CrosshairStyle": "0"
+          }
+        },
+        {
+          "label": "Cross",
+          "set": {
+            "YoshisSafari/CrosshairStyle": "1"
+          }
+        },
+        {
+          "label": "Cross with dot",
+          "set": {
+            "YoshisSafari/CrosshairStyle": "2"
+          }
+        },
+        {
+          "label": "Circle with dot",
+          "set": {
+            "YoshisSafari/CrosshairStyle": "3"
+          }
+        },
+        {
+          "label": "Dot",
+          "set": {
+            "YoshisSafari/CrosshairStyle": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairStyle": "2"
+      }
+    },
+    {
+      "id": "crosshair_size",
+      "label": "Crosshair size",
+      "group": "Crosshair",
+      "help": "How wide the crosshair is, measured against the game picture.",
+      "choices": [
+        {
+          "label": "Small",
+          "set": {
+            "YoshisSafari/CrosshairSize": "10"
+          }
+        },
+        {
+          "label": "Medium",
+          "set": {
+            "YoshisSafari/CrosshairSize": "14"
+          }
+        },
+        {
+          "label": "Large",
+          "set": {
+            "YoshisSafari/CrosshairSize": "20"
+          }
+        },
+        {
+          "label": "Extra large",
+          "set": {
+            "YoshisSafari/CrosshairSize": "28"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairSize": "14"
+      }
+    },
+    {
+      "id": "crosshair_thickness",
+      "label": "Crosshair thickness",
+      "group": "Crosshair",
+      "help": "How thick its lines are.",
+      "choices": [
+        {
+          "label": "Thin",
+          "set": {
+            "YoshisSafari/CrosshairThickness": "6"
+          }
+        },
+        {
+          "label": "Medium",
+          "set": {
+            "YoshisSafari/CrosshairThickness": "10"
+          }
+        },
+        {
+          "label": "Thick",
+          "set": {
+            "YoshisSafari/CrosshairThickness": "16"
+          }
+        },
+        {
+          "label": "Extra thick",
+          "set": {
+            "YoshisSafari/CrosshairThickness": "24"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairThickness": "10"
+      }
+    },
+    {
+      "id": "crosshair_color",
+      "label": "Crosshair colour",
+      "group": "Crosshair",
+      "choices": [
+        {
+          "label": "Red",
+          "set": {
+            "YoshisSafari/CrosshairColor": "FF3030"
+          }
+        },
+        {
+          "label": "Yellow",
+          "set": {
+            "YoshisSafari/CrosshairColor": "FFE030"
+          }
+        },
+        {
+          "label": "Green",
+          "set": {
+            "YoshisSafari/CrosshairColor": "40FF40"
+          }
+        },
+        {
+          "label": "Cyan",
+          "set": {
+            "YoshisSafari/CrosshairColor": "30E0FF"
+          }
+        },
+        {
+          "label": "Magenta",
+          "set": {
+            "YoshisSafari/CrosshairColor": "FF40FF"
+          }
+        },
+        {
+          "label": "White",
+          "set": {
+            "YoshisSafari/CrosshairColor": "FFFFFF"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairColor": "FF3030"
+      }
+    },
+    {
+      "id": "crosshair_outline",
+      "label": "Crosshair outline",
+      "group": "Crosshair",
+      "help": "A dark edge that keeps the crosshair visible over bright scenery.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "YoshisSafari/CrosshairOutline": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "YoshisSafari/CrosshairOutline": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairOutline": "1"
+      }
+    },
+    {
+      "id": "crosshair_opacity",
+      "label": "Crosshair opacity",
+      "group": "Crosshair",
+      "choices": [
+        {
+          "label": "Solid",
+          "set": {
+            "YoshisSafari/CrosshairOpacity": "100"
+          }
+        },
+        {
+          "label": "75%",
+          "set": {
+            "YoshisSafari/CrosshairOpacity": "75"
+          }
+        },
+        {
+          "label": "50%",
+          "set": {
+            "YoshisSafari/CrosshairOpacity": "50"
+          }
+        }
+      ],
+      "defaults": {
+        "YoshisSafari/CrosshairOpacity": "100"
+      }
     }
   ],
   "actions": [

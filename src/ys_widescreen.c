@@ -25,8 +25,9 @@ static const SnesConfigBinding kBindings[] = {
   {"YoshisSafari", "WidescreenHudAnchored", SNES_CONFIG_INT, &s_hud_anchored, 0, NULL, NULL},
 };
 
-void YsWidescreenRegisterConfig(void) {
-  ConfigSetBindings(kBindings, (int)(sizeof(kBindings) / sizeof(kBindings[0])));
+const SnesConfigBinding *YsWidescreenBindings(int *count) {
+  *count = (int)(sizeof(kBindings) / sizeof(kBindings[0]));
+  return kBindings;
 }
 
 static void ws_get(void *ctx, SnesWidescreenSettings *out) {

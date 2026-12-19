@@ -24,7 +24,7 @@ A 64-bit Intel or AMD PC running Windows 10 or later, or Linux, with a mouse, a 
 
 The playable game is written to the `build` folder. Start it from there afterwards.
 
-**Using RecompLauncher.** Extract the download for your system to a library folder, keeping `recomplauncher.json` beside **YoshisSafariSNESRecomp**. In RecompLauncher, enable **Settings → Developers → Developer tools**, then choose **Add a build** and select that folder. In Easy Setup, choose your ROM and start the build. Play opens the game directly, and the game page offers Widescreen, Aspect ratio and Window mode. RecompLauncher can back up `build/saves`, `build/config.ini` and `build/keybinds.ini`.
+**Using RecompLauncher.** Extract the download for your system to a library folder, keeping `recomplauncher.json` beside **YoshisSafariSNESRecomp**. In RecompLauncher, enable **Settings → Developers → Developer tools**, then choose **Add a build** and select that folder. In Easy Setup, choose your ROM and start the build. Play opens the game directly, and the game page offers Widescreen, Aspect ratio, Window mode and the crosshair settings. RecompLauncher can back up `build/saves`, `build/config.ini` and `build/keybinds.ini`.
 
 ### 2. Turn on widescreen (optional)
 
@@ -64,6 +64,22 @@ The original game only plays with the Super Scope light gun. Here the game's own
 - The gun's **Turbo** switch starts on, as the game's title screen asks. Hold Fire to keep shooting.
 - The aim-adjustment screen that follows the story is skipped, because the pointer is already exact. The aim adjustment in the pause menu is still there.
 - Pointing outside the picture counts as aiming the gun away from the screen.
+- When the controller or the arrow keys move the aim, the crosshair moves with it.
+
+### Crosshair settings
+
+Change the crosshair on the RecompLauncher game page, or in the `[YoshisSafari]` section of `build/config.ini` and restart the game.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `CrosshairStyle` | 0 off, 1 cross, 2 cross with a dot, 3 circle with a dot, 4 dot | 2 |
+| `CrosshairSize` | Width in game pixels, 4 to 64 | 14 |
+| `CrosshairThickness` | Line thickness in tenths of a game pixel, 2 to 60 | 10 |
+| `CrosshairColor` | A colour as `RRGGBB`, such as `FF3030` red, `FFE030` yellow or `FFFFFF` white | `FF3030` |
+| `CrosshairOutline` | 1 adds a dark edge, 0 leaves it off | 1 |
+| `CrosshairOpacity` | 10 to 100 percent | 100 |
+
+The crosshair grows and shrinks with the picture, so the same setting looks the same in a small window and in fullscreen. It is the mouse pointer, so it never appears in screenshots or save-state pictures.
 
 ## Widescreen (experimental)
 

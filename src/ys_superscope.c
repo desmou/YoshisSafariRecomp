@@ -22,6 +22,10 @@
  * works: the d-pad moves the aim point, B or A fires, Y or X is Cursor,
  * Select flips the Turbo switch (on at start) and Start is Pause. Whichever moved last aims.
  *
+ * The pointer over the picture is the crosshair (ys_crosshair.c). When the
+ * controller or the arrow keys move the aim, the pointer is moved there too,
+ * so the crosshair always shows where the gun points.
+ *
  * YS_SCOPE_CALIBRATION=1 brings back the aim-adjustment screen before the
  * mode select, which is skipped because the pointer is exact without it.
  * YS_SUPERSCOPE=0 turns the gun off (the game then sees an empty port).
@@ -30,6 +34,7 @@
  * YS_SCOPE_AIM_AT=<frame>,<x>,<y> then moves it once at that frame.
  */
 #include "ys_superscope.h"
+#include "ys_crosshair.h"
 #include "ys_widescreen.h"
 
 #include <stdio.h>
@@ -78,33 +83,37 @@ static uint16_t s_prev_pad;
 static unsigned s_buttons;          /* host buttons held: kScopeFire/Cursor/Pause */
 static unsigned s_prev_buttons;     /* as of the game's last read */
 
+/* Where the 4:3 picture and its widescreen columns sit in the window. */
+static int ScopeViewport(SnesDisplayViewport *vp, int *extra) {
+  int ww = 0, wh = 0;
+  SDL_GetWindowSize(g_window, &ww, &wh);
+  /* The presented frame is the 4:3 picture plus the widescreen columns
+   * reserved on each side, whether or not this screen fills them. */
+  *extra = YsWidescreenFrameExtra();
+  SnesDisplayAspect_ComputeViewport(kPicW + 2 * *extra, kPicH, ww, wh,
+      SnesDisplayAspect_Clamp(g_config.display_aspect), g_config.ignore_aspect_ratio,
+      g_config.integer_scaling, vp);
+  return vp->width > 0 && vp->height > 0;
+}
+
 static void ScopeSample(void) {
   unsigned buttons = 0;
+  SnesDisplayViewport vp = {0};
+  int extra = 0, have_vp = 0;
   if (g_window && !s_pinned) {
+    have_vp = ScopeViewport(&vp, &extra);
     /* The host hides the pointer over the game picture; the gun needs it, as
      * a crosshair. The host only acts when its own idea of visibility
      * changes, so showing it again each frame is enough. */
-    if (s_show_pointer && SDL_GetMouseFocus() == g_window) {
-      static SDL_Cursor *crosshair;
-      if (!crosshair) {
-        crosshair = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
-        if (crosshair) SDL_SetCursor(crosshair);
-      }
+    if (s_show_pointer && YsCrosshairEnabled() && SDL_GetMouseFocus() == g_window) {
+      if (have_vp) YsCrosshairApply(vp.height * SDL_GetWindowPixelDensity(g_window));
       SDL_ShowCursor();
     }
     float fx = 0, fy = 0;
     const uint32_t mb = SDL_GetMouseState(&fx, &fy);
-    int ww = 0, wh = 0;
-    SDL_GetWindowSize(g_window, &ww, &wh);
-    SnesDisplayViewport vp;
-    /* The presented frame is the 4:3 picture plus the widescreen columns
-     * reserved on each side, whether or not this screen fills them. */
-    const int extra = YsWidescreenFrameExtra(), margin = YsWidescreenMargin();
-    SnesDisplayAspect_ComputeViewport(kPicW + 2 * extra, kPicH, ww, wh,
-        SnesDisplayAspect_Clamp(g_config.display_aspect), g_config.ignore_aspect_ratio,
-        g_config.integer_scaling, &vp);
+    const int margin = YsWidescreenMargin();
     const int mx = (int)fx, my = (int)fy;
-    if ((mx != s_mouse_x || my != s_mouse_y || mb) && vp.width > 0 && vp.height > 0) {
+    if ((mx != s_mouse_x || my != s_mouse_y || mb) && have_vp) {
       s_mouse_x = mx; s_mouse_y = my;
       const int x = (int)(((double)mx - vp.x) * (kPicW + 2 * extra) / vp.width) - extra;
       const int y = (int)(((double)my - vp.y) * kPicH / vp.height);
@@ -127,6 +136,15 @@ static void ScopeSample(void) {
     if (s_aim_y < 0) s_aim_y = 0;
     if (s_aim_y > kPicH - 1) s_aim_y = kPicH - 1;
     s_onscreen = 1;
+    /* Move the pointer, and so the crosshair, to the new aim: the middle of
+     * that game pixel, which reads back as the same pixel next frame. */
+    if (have_vp && s_show_pointer && YsCrosshairEnabled() &&
+        SDL_GetKeyboardFocus() == g_window) {
+      const float wx = (float)(vp.x + (s_aim_x + extra + 0.5) * vp.width / (kPicW + 2 * extra));
+      const float wy = (float)(vp.y + (s_aim_y + 0.5) * vp.height / kPicH);
+      SDL_WarpMouseInWindow(g_window, wx, wy);
+      s_mouse_x = (int)wx; s_mouse_y = (int)wy;
+    }
   }
   if (pad & (kPadB | kPadA)) buttons |= kScopeFire;
   if (pad & (kPadY | kPadX)) buttons |= kScopeCursor;

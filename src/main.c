@@ -27,6 +27,7 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "ys_crosshair.h"
 #include "ys_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
@@ -42,6 +43,29 @@
 #ifndef SNES_GAME_VERSION
 #define SNES_GAME_VERSION "dev"
 #endif
+
+/* The title's own config.ini settings: widescreen and the crosshair. The host
+ * takes one table, so the two are joined here. */
+static SnesConfigBinding s_title_bindings[16];
+
+static void YsRegisterConfig(void) {
+  int n = 0, count;
+  const SnesConfigBinding *parts[2];
+  int counts[2];
+  parts[0] = YsWidescreenBindings(&counts[0]);
+  parts[1] = YsCrosshairBindings(&counts[1]);
+  for (int p = 0; p < 2; p++)
+    for (int i = 0; i < counts[p]; i++)
+      if (n < (int)(sizeof(s_title_bindings) / sizeof(s_title_bindings[0])))
+        s_title_bindings[n++] = parts[p][i];
+  count = n;
+  ConfigSetBindings(s_title_bindings, count);
+}
+
+static void YsAfterConfig(void) {
+  YsWidescreenAfterConfig();
+  YsCrosshairAfterConfig();
+}
 
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Yoshi's Safari",
@@ -62,7 +86,7 @@ static const SnesDesktopHostGame kGameHost = {
     .native_widescreen   = 1,
     .prepare_frame       = YsWidescreenPrepareFrame,
     .widescreen_mod      = YsWidescreenMod,
-    .after_config        = YsWidescreenAfterConfig,
+    .after_config        = YsAfterConfig,
 };
 
 #ifndef __ANDROID__
@@ -70,6 +94,6 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
-    YsWidescreenRegisterConfig();
+    YsRegisterConfig();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }
